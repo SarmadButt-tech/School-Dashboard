@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Productivity Dashboard</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f1f5f4;--card:#fff;--ink:#12302c;--muted:#5f7873;--line:#cfdcd9;--accent:#0f766e;--accent-ink:#fff;--todo:#8a6d00;--prog:#2a5bd7;--done:#1f9d55;--bad:#d64045}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1a18;--card:#122724;--ink:#e3f3f0;--muted:#92b0aa;--line:#26433e;--accent:#4fd1c5;--accent-ink:#06201d;--todo:#e6c24f;--prog:#7aa2ff;--done:#4cd387;--bad:#ff7a7f}}
+:root[data-theme="dark"]{--bg:#0b1a18;--card:#122724;--ink:#e3f3f0;--muted:#92b0aa;--line:#26433e;--accent:#4fd1c5;--accent-ink:#06201d;--todo:#e6c24f;--prog:#7aa2ff;--done:#4cd387;--bad:#ff7a7f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px;display:flex;justify-content:center}
+main{width:100%;max-width:720px}
+h1{font-size:26px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+input,select,button{font:inherit;color:var(--ink)}
+input[type=text]{flex:1 1 200px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+select{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.btn{padding:10px 16px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 10px;border-radius:7px;cursor:pointer;font-size:13px}
+.ghost:hover{color:var(--ink);border-color:var(--ink)}
+.ghost.del:hover{color:var(--bad);border-color:var(--bad)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+li.todo{border-left-color:var(--todo)}li.progress{border-left-color:var(--prog)}li.done{border-left-color:var(--done)}
+.title{flex:1 1 180px;min-width:0;word-break:break-word}
+li.done .title{text-decoration:line-through;color:var(--muted)}
+.cat{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+li input.edit{flex:1 1 180px;padding:8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg)}
+.empty{text-align:center;color:var(--muted);padding:28px 0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}}
+.tabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font-size:16px;cursor:pointer;color:var(--muted);margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.qtop{display:flex;justify-content:space-between;margin-bottom:10px;color:var(--muted);font-size:14px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+.card h2{font-size:22px;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;font-size:16px;padding:12px 16px;border:2px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:not-allowed}
+.opt.correct{border-color:var(--done);background:color-mix(in srgb,var(--done) 18%,var(--card))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card))}
+.opt:disabled:not(.correct):not(.wrong){opacity:.55}
+.msg{min-height:24px;margin:14px 0 0;font-size:15px}
+.msg.ok{color:var(--done)}.msg.bad{color:var(--bad)}
+.next{margin-top:12px;font-weight:600;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:11px 20px;cursor:pointer}
+.next[hidden]{display:none}
+main.wide{max-width:1100px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;align-items:start}
+.kcol{background:color-mix(in srgb,var(--line) 35%,var(--bg));border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;min-width:0}
+.kcol h3{font-size:15px;margin:2px 4px 10px}
+.klist{display:flex;flex-direction:column;gap:8px;min-height:64px;border-radius:8px;padding:2px}
+.klist.over{outline:2px dashed var(--accent);outline-offset:-2px}
+.kcard{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;cursor:grab;display:flex;justify-content:space-between;gap:8px;word-break:break-word;font-size:15px}
+.kcard:active{cursor:grabbing}
+.kcard.dragging{opacity:.35}
+.kph{height:44px;border:2px dashed var(--accent);border-radius:8px;flex-shrink:0}
+.kacts{display:flex;gap:4px;flex-shrink:0;align-items:flex-start}
+.kacts .ghost{padding:2px 7px}
+.kform{display:flex;gap:6px;margin-top:10px}
+.kform input{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.kform .btn{padding:8px 12px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+.news-btn{margin:-6px 0 18px}
+.overlay{position:fixed;inset:0;background:rgba(5,15,13,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100;overflow-y:auto;overscroll-behavior:contain}
+.overlay[hidden]{display:none}
+.modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:26px;width:100%;max-width:420px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:pop .18s ease-out;margin:auto}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.modal{animation:none}}
+.modal h2{margin:0 0 6px;font-size:21px;padding-right:28px}
+.modal p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.modal label{display:block;font-size:14px;margin:12px 0 5px}
+.modal input,.modal select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.modal .btn{width:100%;margin-top:16px}
+.mclose{position:absolute;top:12px;right:12px;padding:2px 9px;font-size:18px;line-height:1.2}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+.tabs{overflow-x:auto}.tab{white-space:nowrap}
+.dtools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.dtools input{flex:1 1 220px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.dmeta{color:var(--muted);font-size:13px;margin-bottom:8px;min-height:18px}
+.dscroll{height:min(520px,65vh);overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.drow{display:grid;grid-template-columns:52px 1fr auto 84px;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
+.drow small{color:var(--muted);font-size:12px}
+.did{color:var(--muted);font-size:13px}
+.dst-in{color:var(--done);font-size:13px;text-align:right}.dst-out{color:var(--bad);font-size:13px;text-align:right}
+.dsent{padding:14px;text-align:center;color:var(--muted);font-size:13px}
+.result{text-align:center}.result .big{font-size:52px;font-weight:700;margin:6px 0}.result p{color:var(--muted);margin:6px 0 16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Productivity Dashboard</h1>
+  <p class="sub">Tasks manage karein aur quiz se practice karein.</p>
+  <button class="btn news-btn" id="openNews" type="button">Newsletter subscribe karein</button>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabTasks" aria-selected="true">To-Do List</button>
+    <button class="tab" role="tab" id="tabQuiz" aria-selected="false">JavaScript Quiz</button>
+    <button class="tab" role="tab" id="tabBoard" aria-selected="false">Kanban Board</button>
+    <button class="tab" role="tab" id="tabData" aria-selected="false">Data Explorer</button>
+  </div>
+  <section id="tasksView">
+  <div class="stats" id="stats"></div>
+  <form id="form">
+    <input type="text" id="title" placeholder="Naya task likhein" aria-label="Task title" required maxlength="120">
+    <select id="cat" aria-label="Category"></select>
+    <button class="btn" type="submit">Task add karein</button>
+  </form>
+  <div class="filters" id="filters" role="group" aria-label="Category filter"></div>
+  <ul id="list"></ul>
+  </section>
+  <section id="quizView" hidden><div id="app"></div></section>
+  <section id="boardView" hidden>
+    <p class="hint">Cards ko drag karke dusre column mein ya upar neeche chhodein. Touch screen par ← → buttons use karein.</p>
+    <div class="board" id="board"></div>
+  </section>
+  <section id="dataView" hidden>
+    <div class="dtools">
+      <input type="search" id="dSearch" placeholder="Name ya ID search karein" aria-label="Search">
+      <select id="dCat" aria-label="Category"></select>
+      <select id="dStock" aria-label="Stock status"><option value="">Sab status</option><option value="in">In stock</option><option value="out">Out of stock</option></select>
+    </div>
+    <div class="dmeta" id="dMeta" aria-live="polite"></div>
+    <div class="dscroll" id="dScroll"><div id="dList"></div><div class="dsent" id="dSentinel"></div></div>
+  </section>
+</main>
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Newsletter sign-up">
+    <button class="ghost mclose" id="mClose" type="button" aria-label="Band karein">×</button>
+    <div id="mForm">
+      <h2>Newsletter subscribe karein</h2>
+      <p>Productivity tips aur naye features ki khabar seedha apne inbox mein payein.</p>
+      <form id="newsForm" novalidate>
+        <label for="nName">Naam (optional)</label>
+        <input type="text" id="nName" maxlength="60" autocomplete="name">
+        <label for="nEmail">Email</label>
+        <input type="email" id="nEmail" autocomplete="email" required>
+        <label for="nFreq">Kitni dafa?</label>
+        <select id="nFreq"><option>haftawar</option><option>mahana</option></select>
+        <div class="err" id="mErr" role="alert"></div>
+        <button class="btn" type="submit">Subscribe karein</button>
+      </form>
+    </div>
+    <div id="mDone" hidden>
+      <h2>Shukriya!</h2>
+      <p id="mDoneMsg"></p>
+      <button class="btn" id="mOk" type="button">Theek hai</button>
+    </div>
+  </div>
+</div>
+<script>
+const CATS = ["Work", "Study", "Personal", "Health"];
+const STATUS = { todo: "To do", progress: "In progress", done: "Done" };
+const KEY = "dashboard-tasks-v1";
+let tasks = load(), filter = "All", editingId = null;
+
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(d) ? d : []; }
+  catch (e) { return []; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {}
+}
+
+const $ = id => document.getElementById(id);
+$("cat").innerHTML = CATS.map(c => `<option>${c}</option>`).join("");
+
+// CREATE
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("title").value.trim();
+  if (!t) return;
+  tasks.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: t, category: $("cat").value, status: "todo" });
+  $("title").value = "";
+  save(); render();
+});
+
+// UPDATE status / title, DELETE
+function setStatus(id, s) { const t = tasks.find(x => x.id === id); if (t) { t.status = s; save(); render(); } }
+function saveEdit(id, v) { v = v.trim(); const t = tasks.find(x => x.id === id); if (t && v) t.title = v; editingId = null; save(); render(); }
+function del(id) { tasks = tasks.filter(x => x.id !== id); save(); render(); }
+
+function render() {
+  // stats
+  const count = s => tasks.filter(t => t.status === s).length;
+  $("stats").innerHTML = [["Total", tasks.length], ["To do", count("todo")], ["In progress", count("progress")], ["Done", count("done")]]
+    .map(([l, n]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+
+  // filters
+  const fb = $("filters"); fb.innerHTML = "";
+  ["All", ...CATS].forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button";
+    const n = c === "All" ? tasks.length : tasks.filter(t => t.category === c).length;
+    b.textContent = `${c} (${n})`;
+    b.setAttribute("aria-pressed", filter === c);
+    b.onclick = () => { filter = c; render(); };
+    fb.appendChild(b);
+  });
+
+  // list
+  const ul = $("list"); ul.innerHTML = "";
+  const shown = tasks.filter(t => filter === "All" || t.category === filter);
+  if (!shown.length) {
+    const li = document.createElement("div");
+    li.className = "empty";
+    li.textContent = tasks.length ? "Is category mein koi task nahi." : "Abhi koi task nahi. Upar se pehla task add karein.";
+    ul.appendChild(li); return;
+  }
+  shown.forEach(t => {
+    const li = document.createElement("li"); li.className = t.status;
+    if (editingId === t.id) {
+      const inp = document.createElement("input"); inp.className = "edit"; inp.value = t.title; inp.maxLength = 120;
+      inp.setAttribute("aria-label", "Task edit karein");
+      inp.onkeydown = e => { if (e.key === "Enter") saveEdit(t.id, inp.value); if (e.key === "Escape") { editingId = null; render(); } };
+      const ok = btn("Save", () => saveEdit(t.id, inp.value)); const no = btn("Cancel", () => { editingId = null; render(); });
+      li.append(inp, ok, no); ul.appendChild(li); setTimeout(() => inp.focus(), 0); return;
+    }
+    const title = document.createElement("span"); title.className = "title"; title.textContent = t.title;
+    const cat = document.createElement("span"); cat.className = "cat"; cat.textContent = t.category;
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "Status");
+    Object.entries(STATUS).forEach(([k, v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; if (k === t.status) o.selected = true; sel.appendChild(o); });
+    sel.onchange = () => setStatus(t.id, sel.value);
+    const ed = btn("Edit", () => { editingId = t.id; render(); });
+    const dl = btn("Delete", () => del(t.id)); dl.classList.add("del");
+    li.append(title, cat, sel, ed, dl); ul.appendChild(li);
+  });
+}
+function btn(text, fn) { const b = document.createElement("button"); b.type = "button"; b.className = "ghost"; b.textContent = text; b.onclick = fn; return b; }
+
+render();
+
+/* ---------- Tabs ---------- */
+function showTab(name) {
+  ["tasks", "quiz", "board", "data"].forEach(n => {
+    $(n + "View").hidden = n !== name;
+    $("tab" + n[0].toUpperCase() + n.slice(1)).setAttribute("aria-selected", n === name);
+  });
+  document.querySelector("main").classList.toggle("wide", name === "board");
+  if (name === "data") dFill();
+}
+$("tabTasks").onclick = () => showTab("tasks");
+$("tabQuiz").onclick = () => showTab("quiz");
+$("tabBoard").onclick = () => showTab("board");
+$("tabData").onclick = () => showTab("data");
+
+/* ---------- Quiz (Task 2) ---------- */
+const questions = [
+  { question: "JavaScript mein variable declare karne ka modern keyword kaunsa hai?", options: ["var", "let", "int", "dim"], answer: 1 },
+  { question: "typeof null ka result kya hota hai?", options: ["null", "undefined", "object", "number"], answer: 2 },
+  { question: "Array ke end mein element add karne ka method kaunsa hai?", options: ["push()", "pop()", "shift()", "unshift()"], answer: 0 },
+  { question: "DOM element ko id se select karne ka method?", options: ["querySelectorAll()", "getElementById()", "getElementsByTag()", "selectId()"], answer: 1 },
+  { question: "Strict equality operator kaunsa hai?", options: ["=", "==", "===", "=>"], answer: 2 }
+];
+let current = 0, score = 0, locked = false;
+const app = $("app");
+
+function showQuestion() {
+  locked = false;
+  const q = questions[current];
+  app.innerHTML = `<div class="qtop"><span>Question ${current + 1} / ${questions.length}</span><span id="qscore">Score: ${score}</span></div>
+    <div class="bar"><i style="width:${(current / questions.length) * 100}%"></i></div>
+    <div class="card"><h2></h2><div class="opts"></div><div class="msg" aria-live="polite"></div><button class="next" hidden></button></div>`;
+  app.querySelector("h2").textContent = q.question;
+  const box = app.querySelector(".opts");
+  q.options.forEach((text, i) => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = text;
+    b.addEventListener("click", () => checkAnswer(i));
+    box.appendChild(b);
+  });
+}
+
+function checkAnswer(i) {
+  if (locked) return;
+  locked = true;
+  const q = questions[current];
+  const btns = app.querySelectorAll(".opt");
+  const msg = app.querySelector(".msg");
+  btns.forEach(b => b.disabled = true);
+  btns[q.answer].classList.add("correct");
+  if (i === q.answer) { score++; msg.textContent = "Sahi jawab!"; msg.className = "msg ok"; }
+  else { btns[i].classList.add("wrong"); msg.textContent = "Ghalat jawab. Sahi jawab green mein hai."; msg.className = "msg bad"; }
+  $("qscore").textContent = "Score: " + score;
+  const next = app.querySelector(".next");
+  next.textContent = current === questions.length - 1 ? "Result dekhein" : "Agla sawal";
+  next.hidden = false; next.focus();
+  next.addEventListener("click", () => { current++; current < questions.length ? showQuestion() : showResult(); });
+}
+
+function showResult() {
+  const pct = Math.round(score / questions.length * 100);
+  app.innerHTML = `<div class="bar"><i style="width:100%"></i></div>
+    <div class="card result"><h2>Quiz mukammal</h2><div class="big">${score} / ${questions.length}</div><p>${pct}% sahi jawab</p><button class="next" id="again">Dobara khelein</button></div>`;
+  $("again").addEventListener("click", () => { current = 0; score = 0; showQuestion(); });
+}
+showQuestion();
+
+/* ---------- Kanban Board (Task 11) ---------- */
+const BKEY = "kanban-board-v1";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function defaultBoard() {
+  return { cols: [
+    { id: "backlog", title: "Backlog", cards: [{ id: uid(), text: "Project requirements likhein" }, { id: uid(), text: "Design ka draft banayein" }] },
+    { id: "doing", title: "In Progress", cards: [{ id: uid(), text: "Login page code karein" }] },
+    { id: "review", title: "Review", cards: [] },
+    { id: "done", title: "Done", cards: [{ id: uid(), text: "Repository setup" }] }
+  ] };
+}
+function loadBoard() {
+  try { const d = JSON.parse(localStorage.getItem(BKEY)); if (d && Array.isArray(d.cols)) return d; } catch (e) {}
+  return defaultBoard();
+}
+function saveBoard() { try { localStorage.setItem(BKEY, JSON.stringify(board)); } catch (e) {} }
+let board = loadBoard(), dragId = null;
+const ph = document.createElement("div"); ph.className = "kph";
+
+function moveCard(id, toColId, idx) {
+  let card;
+  board.cols.forEach(c => { const i = c.cards.findIndex(x => x.id === id); if (i > -1) card = c.cards.splice(i, 1)[0]; });
+  if (!card) return;
+  board.cols.find(c => c.id === toColId).cards.splice(idx, 0, card);
+  saveBoard(); renderBoard();
+}
+function kbtn(text, label, fn) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "ghost"; b.textContent = text; b.title = label; b.setAttribute("aria-label", label); b.onclick = fn;
+  return b;
+}
+
+function renderBoard() {
+  const el = $("board"); el.innerHTML = "";
+  board.cols.forEach((col, ci) => {
+    const c = document.createElement("div"); c.className = "kcol";
+    const h = document.createElement("h3"); h.textContent = col.title + " (" + col.cards.length + ")"; c.appendChild(h);
+    const list = document.createElement("div"); list.className = "klist";
+
+    col.cards.forEach(card => {
+      const k = document.createElement("div"); k.className = "kcard"; k.draggable = true;
+      const t = document.createElement("span"); t.textContent = card.text;
+      const acts = document.createElement("div"); acts.className = "kacts";
+      if (ci > 0) acts.appendChild(kbtn("\u2190", "Pichle column mein bhejein", () => moveCard(card.id, board.cols[ci - 1].id, Infinity)));
+      if (ci < board.cols.length - 1) acts.appendChild(kbtn("\u2192", "Agle column mein bhejein", () => moveCard(card.id, board.cols[ci + 1].id, Infinity)));
+      acts.appendChild(kbtn("\u00d7", "Card delete karein", () => { col.cards = col.cards.filter(x => x.id !== card.id); saveBoard(); renderBoard(); }));
+      k.append(t, acts);
+      k.addEventListener("dragstart", e => {
+        dragId = card.id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", card.id);
+        setTimeout(() => k.classList.add("dragging"), 0);
+      });
+      k.addEventListener("dragend", () => { dragId = null; ph.remove(); renderBoard(); });
+      list.appendChild(k);
+    });
+
+    list.addEventListener("dragover", e => {
+      if (!dragId) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      const after = [...list.querySelectorAll(".kcard:not(.dragging)")].find(k => { const r = k.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+      list.insertBefore(ph, after || null);
+      list.classList.add("over");
+    });
+    list.addEventListener("dragleave", e => {
+      if (!list.contains(e.relatedTarget)) { ph.remove(); list.classList.remove("over"); }
+    });
+    list.addEventListener("drop", e => {
+      e.preventDefault();
+      if (!dragId) return;
+      const items = [...list.children].filter(n => n === ph || (n.classList.contains("kcard") && !n.classList.contains("dragging")));
+      const idx = items.indexOf(ph);
+      const id = dragId; dragId = null; ph.remove();
+      moveCard(id, col.id, idx < 0 ? items.length : idx);
+    });
+    c.appendChild(list);
+
+    const f = document.createElement("form"); f.className = "kform";
+    const inp = document.createElement("input"); inp.placeholder = "Naya card"; inp.maxLength = 100; inp.required = true;
+    inp.setAttribute("aria-label", col.title + " mein card add karein");
+    const add = document.createElement("button"); add.className = "btn"; add.textContent = "Add";
+    f.append(inp, add);
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const v = inp.value.trim(); if (!v) return;
+      col.cards.push({ id: uid(), text: v }); saveBoard(); renderBoard();
+    });
+    c.appendChild(f);
+    el.appendChild(c);
+  });
+}
+renderBoard();
+
+/* ---------- Newsletter Modal (Task 7) ---------- */
+const ov = $("overlay");
+let lastFocus = null;
+function openModal() {
+  lastFocus = document.activeElement;
+  $("newsForm").reset(); $("mErr").textContent = "";
+  $("mForm").hidden = false; $("mDone").hidden = true;
+  const sw = window.innerWidth - document.documentElement.clientWidth;   // scrollbar width
+  document.body.style.overflow = "hidden";                                // page scroll lock
+  if (sw > 0) document.body.style.paddingRight = (16 + sw) + "px";        // layout shift se bachne ke liye
+  ov.hidden = false;
+  $("nEmail").focus();
+}
+function closeModal() {
+  if (ov.hidden) return;
+  ov.hidden = true;
+  document.body.style.overflow = ""; document.body.style.paddingRight = "";
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$("openNews").addEventListener("click", openModal);
+$("mClose").addEventListener("click", closeModal);   // close button
+$("mOk").addEventListener("click", closeModal);
+ov.addEventListener("mousedown", e => { if (e.target === ov) closeModal(); });   // backdrop click
+document.addEventListener("keydown", e => {
+  if (ov.hidden) return;
+  if (e.key === "Escape") { closeModal(); return; }                        // Escape key
+  if (e.key === "Tab") {                                                    // focus modal ke andar rakhein
+    const f = [...$("modal").querySelectorAll("button,input,select")].filter(x => x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+$("newsForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const email = $("nEmail");
+  if (!email.value.trim() || !email.checkValidity()) { $("mErr").textContent = "Sahi email address likhein, jaise name@example.com"; email.focus(); return; }
+  const name = $("nName").value.trim();
+  $("mDoneMsg").textContent = (name ? name + ", " : "") + email.value.trim() + " par " + $("nFreq").value + " newsletter bheji jayegi.";
+  $("mForm").hidden = true; $("mDone").hidden = false;
+  $("mOk").focus();
+});
+
+/* ---------- Data Explorer (Task 12) ---------- */
+const D_PAGE = 40;
+const dRand = (function (seed) {   // seeded random: har baar same dataset
+  return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+})(42);
+const D_CATS = {
+  Electronics: ["Headphones", "Speaker", "Keyboard", "Monitor", "Charger", "Webcam"],
+  Books: ["Novel", "Cookbook", "Biography", "Atlas", "Journal", "Textbook"],
+  Clothing: ["Jacket", "Sneakers", "Scarf", "Backpack", "Cap", "Hoodie"],
+  Home: ["Lamp", "Kettle", "Cushion", "Mug", "Shelf", "Blender"],
+  Sports: ["Football", "Racket", "Yoga Mat", "Dumbbell", "Bottle", "Helmet"]
+};
+const D_ADJ = ["Smart", "Classic", "Pro", "Mini", "Ultra", "Eco", "Premium", "Compact", "Wireless", "Daily"];
+const dPick = a => a[Math.floor(dRand() * a.length)];
+const DATA = Array.from({ length: 5000 }, (_, i) => {
+  const category = dPick(Object.keys(D_CATS));
+  const name = dPick(D_ADJ) + " " + dPick(D_CATS[category]) + " " + String.fromCharCode(65 + Math.floor(dRand() * 26)) + Math.floor(100 + dRand() * 900);
+  return { id: i + 1, name, lc: name.toLowerCase(), category, price: Math.round((5 + dRand() * 495) * 100) / 100, rating: Math.round((1 + dRand() * 4) * 10) / 10, inStock: dRand() > 0.25 };
+});
+let dView = DATA, dShown = 0, dSearches = 0;
+
+$("dCat").innerHTML = '<option value="">Sab categories</option>' + Object.keys(D_CATS).map(c => "<option>" + c + "</option>").join("");
+
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+function dApply() {
+  dSearches++;
+  const q = $("dSearch").value.trim().toLowerCase(), cat = $("dCat").value, st = $("dStock").value;
+  dView = DATA.filter(x => (!cat || x.category === cat) && (!st || (st === "in") === x.inStock) && (!q || x.lc.includes(q) || String(x.id) === q));
+  $("dList").innerHTML = ""; dShown = 0; $("dScroll").scrollTop = 0;
+  dFill(); dMeta();
+}
+function dMeta() {
+  $("dMeta").textContent = dView.length + " / " + DATA.length + " items mile, " + dShown + " screen par, filter " + dSearches + " dafa chala";
+}
+function dAppend() {
+  const frag = document.createDocumentFragment();
+  dView.slice(dShown, dShown + D_PAGE).forEach(x => {
+    const r = document.createElement("div"); r.className = "drow";
+    const id = document.createElement("span"); id.className = "did"; id.textContent = "#" + x.id;
+    const nm = document.createElement("div");
+    const n = document.createElement("div"); n.textContent = x.name;
+    const c = document.createElement("small"); c.textContent = x.category + ", rating " + x.rating;
+    nm.append(n, c);
+    const p = document.createElement("span"); p.textContent = "$" + x.price.toFixed(2);
+    const s = document.createElement("span"); s.className = x.inStock ? "dst-in" : "dst-out"; s.textContent = x.inStock ? "In stock" : "Out of stock";
+    r.append(id, nm, p, s); frag.appendChild(r);
+  });
+  dShown = Math.min(dShown + D_PAGE, dView.length);
+  $("dList").appendChild(frag);
+}
+function dNear() {
+  return $("dSentinel").getBoundingClientRect().top < $("dScroll").getBoundingClientRect().bottom + 200;
+}
+function dFill() {   // infinite scroll: sentinel nazdeek aaye to agla batch load
+  if ($("dataView").hidden) return;
+  let g = 0;
+  while (dShown < dView.length && g++ < 30 && dNear()) dAppend();
+  $("dSentinel").textContent = !dView.length ? "Koi result nahi mila" : dShown < dView.length ? "Aur load ho raha hai..." : "Sab results dikha diye";
+  dMeta();
+}
+
+$("dSearch").addEventListener("input", debounce(dApply, 300));   // debounced search
+$("dCat").addEventListener("change", dApply);
+$("dStock").addEventListener("change", dApply);
+new IntersectionObserver(es => { if (es[0].isIntersecting) dFill(); }, { root: $("dScroll"), rootMargin: "200px" }).observe($("dSentinel"));
+dApply();
+</script>
+</body>
+</html>
